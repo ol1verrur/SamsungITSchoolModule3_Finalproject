@@ -1,13 +1,14 @@
 package ru.samsung.gamestudio;
+
 import com.badlogic.gdx.utils.TimeUtils;
 import ru.samsung.gamestudio.managers.MemoryManager;
 
 import java.util.ArrayList;
 
-
 public class GameSession {
 
     public GameState state;
+    public Difficulty difficulty = Difficulty.EASY;
     long nextTrashSpawnTime;
     long sessionStartTime;
     long pauseStartTime;
@@ -18,12 +19,16 @@ public class GameSession {
     }
 
     public void startGame() {
+        startGame(MemoryManager.loadDifficulty());
+    }
+
+    public void startGame(Difficulty difficulty) {
+        this.difficulty = difficulty == null ? Difficulty.EASY : difficulty;
         state = GameState.PLAYING;
         score = 0;
         destructedTrashNumber = 0;
         sessionStartTime = TimeUtils.millis();
-        nextTrashSpawnTime = sessionStartTime + (long) (GameSettings.STARTING_TRASH_APPEARANCE_COOL_DOWN
-                * getTrashPeriodCoolDown());
+        nextTrashSpawnTime = sessionStartTime + getBaseTrashCoolDown();
     }
 
     public void pauseGame() {
@@ -56,7 +61,9 @@ public class GameSession {
     }
 
     public void updateScore() {
-        score = (int) (TimeUtils.millis() - sessionStartTime) / 100 + destructedTrashNumber * 100;
+        long elapsedMs = Math.max(0L, TimeUtils.millis() - sessionStartTime);
+        float timeFactor = difficulty == Difficulty.HARD ? 1.5f : 1.0f;
+        score = (int) ((elapsedMs / 100f) * timeFactor) + destructedTrashNumber * getTrashScoreReward();
     }
 
     public int getScore() {
@@ -64,15 +71,37 @@ public class GameSession {
     }
 
     public boolean shouldSpawnTrash() {
-        if (nextTrashSpawnTime <= TimeUtils.millis()) {
-            nextTrashSpawnTime = TimeUtils.millis() + (long) (GameSettings.STARTING_TRASH_APPEARANCE_COOL_DOWN
-                    * getTrashPeriodCoolDown());
+        long now = TimeUtils.millis();
+        if (nextTrashSpawnTime <= now) {
+            long interval = (long) (getBaseTrashCoolDown() * getTrashPeriodCoolDown(now));
+            interval = Math.max(350L, interval);
+            nextTrashSpawnTime = now + interval;
             return true;
         }
         return false;
     }
 
-    private float getTrashPeriodCoolDown() {
-        return (float) Math.exp(-0.001 * (TimeUtils.millis() - sessionStartTime + 1) / 1000);
+    private long getBaseTrashCoolDown() {
+        return difficulty == Difficulty.HARD
+                ? GameSettings.HARD_TRASH_COOL_DOWN
+                : GameSettings.EASY_TRASH_COOL_DOWN;
+    }
+
+    private float getSpawnDecay() {
+        return difficulty == Difficulty.HARD
+                ? GameSettings.HARD_SPAWN_DECAY
+                : GameSettings.EASY_SPAWN_DECAY;
+    }
+
+    private int getTrashScoreReward() {
+        return difficulty == Difficulty.HARD
+                ? GameSettings.HARD_TRASH_SCORE
+                : GameSettings.EASY_TRASH_SCORE;
+    }
+
+    private float getTrashPeriodCoolDown(long now) {
+        float elapsedSeconds = Math.max(0f, (now - sessionStartTime) / 1000f);
+        double factor = Math.exp(-getSpawnDecay() * elapsedSeconds);
+        return (float) Math.max(0.35, factor);
     }
 }

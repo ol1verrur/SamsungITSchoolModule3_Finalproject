@@ -5,13 +5,14 @@ import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.ScreenUtils;
+import ru.samsung.gamestudio.Difficulty;
 import ru.samsung.gamestudio.GameResources;
-import ru.samsung.gamestudio.managers.MemoryManager;
 import ru.samsung.gamestudio.MyGdxGame;
 import ru.samsung.gamestudio.components.ButtonView;
 import ru.samsung.gamestudio.components.ImageView;
 import ru.samsung.gamestudio.components.MovingBackgroundView;
 import ru.samsung.gamestudio.components.TextView;
+import ru.samsung.gamestudio.managers.MemoryManager;
 
 import java.util.ArrayList;
 
@@ -26,6 +27,7 @@ public class SettingsScreen extends ScreenAdapter {
     TextView musicSettingView;
     TextView soundSettingView;
     TextView clearSettingView;
+    TextView difficultySettingView;
 
     public SettingsScreen(MyGdxGame myGdxGame) {
         this.myGdxGame = myGdxGame;
@@ -33,19 +35,26 @@ public class SettingsScreen extends ScreenAdapter {
         backgroundView = new MovingBackgroundView(GameResources.BACKGROUND_IMG_PATH);
         titleTextView = new TextView(myGdxGame.largeWhiteFont, 256, 956, "Settings");
         blackoutImageView = new ImageView(85, 365, GameResources.BLACKOUT_MIDDLE_IMG_PATH);
-        clearSettingView = new TextView(myGdxGame.commonWhiteFont, 173, 599, "clear records");
 
         musicSettingView = new TextView(
                 myGdxGame.commonWhiteFont,
-                173, 717,
+                173, 735,
                 "music: " + translateStateToText(MemoryManager.loadIsMusicOn())
         );
 
         soundSettingView = new TextView(
                 myGdxGame.commonWhiteFont,
-                173, 658,
+                173, 680,
                 "sound: " + translateStateToText(MemoryManager.loadIsSoundOn())
         );
+
+        difficultySettingView = new TextView(
+                myGdxGame.commonWhiteFont,
+                173, 625,
+                "difficulty: " + MemoryManager.loadDifficulty().label()
+        );
+
+        clearSettingView = new TextView(myGdxGame.commonWhiteFont, 173, 570, "clear records");
 
         returnButton = new ButtonView(
                 280, 447,
@@ -54,7 +63,14 @@ public class SettingsScreen extends ScreenAdapter {
                 GameResources.BUTTON_SHORT_BG_IMG_PATH,
                 "return"
         );
+    }
 
+    @Override
+    public void show() {
+        clearSettingView.setText("clear records");
+        musicSettingView.setText("music: " + translateStateToText(MemoryManager.loadIsMusicOn()));
+        soundSettingView.setText("sound: " + translateStateToText(MemoryManager.loadIsSoundOn()));
+        difficultySettingView.setText("difficulty: " + MemoryManager.loadDifficulty().label());
     }
 
     @Override
@@ -74,6 +90,7 @@ public class SettingsScreen extends ScreenAdapter {
         returnButton.draw(myGdxGame.batch);
         musicSettingView.draw(myGdxGame.batch);
         soundSettingView.draw(myGdxGame.batch);
+        difficultySettingView.draw(myGdxGame.batch);
         clearSettingView.draw(myGdxGame.batch);
 
         myGdxGame.batch.end();
@@ -85,6 +102,11 @@ public class SettingsScreen extends ScreenAdapter {
 
             if (returnButton.isHit(myGdxGame.touch.x, myGdxGame.touch.y)) {
                 myGdxGame.setScreen(myGdxGame.menuScreen);
+            }
+            if (difficultySettingView.isHit(myGdxGame.touch.x, myGdxGame.touch.y)) {
+                Difficulty next = MemoryManager.loadDifficulty().toggled();
+                MemoryManager.saveDifficulty(next);
+                difficultySettingView.setText("difficulty: " + next.label());
             }
             if (clearSettingView.isHit(myGdxGame.touch.x, myGdxGame.touch.y)) {
                 MemoryManager.saveTableOfRecords(new ArrayList<>());

@@ -5,12 +5,15 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.physics.box2d.World;
 import com.badlogic.gdx.utils.TimeUtils;
+import ru.samsung.gamestudio.Difficulty;
 import ru.samsung.gamestudio.GameSettings;
 
 public class ShipObject extends GameObject {
 
     long lastShotTime;
     int livesLeft;
+    private long invulnerableUntil = 0L;
+    private int shootingCoolDownMs = GameSettings.EASY_SHOOTING_COOL_DOWN;
 
     public ShipObject(int x, int y, int width, int height, String texturePath, World world) {
         super(texturePath, x, y, width, height, GameSettings.SHIP_BIT, world);
@@ -18,6 +21,17 @@ public class ShipObject extends GameObject {
         livesLeft = 3;
     }
 
+    public void configureForDifficulty(Difficulty difficulty) {
+        if (difficulty == Difficulty.HARD) {
+            shootingCoolDownMs = GameSettings.HARD_SHOOTING_COOL_DOWN;
+        } else {
+            shootingCoolDownMs = GameSettings.EASY_SHOOTING_COOL_DOWN;
+        }
+    }
+
+    public boolean isInvulnerable() {
+        return TimeUtils.millis() < invulnerableUntil;
+    }
 
     public int getLiveLeft() {
         return livesLeft;
@@ -26,6 +40,15 @@ public class ShipObject extends GameObject {
     @Override
     public void draw(SpriteBatch batch) {
         putInFrame();
+        if (isInvulnerable()) {
+            long phase = (TimeUtils.millis() / 90L) % 2L;
+            if (phase == 0L) {
+                batch.setColor(1f, 1f, 1f, 0.45f);
+                super.draw(batch);
+                batch.setColor(1f, 1f, 1f, 1f);
+                return;
+            }
+        }
         super.draw(batch);
     }
 
@@ -53,8 +76,9 @@ public class ShipObject extends GameObject {
     }
 
     public boolean needToShoot() {
-        if (TimeUtils.millis() - lastShotTime >= GameSettings.SHOOTING_COOL_DOWN) {
-            lastShotTime = TimeUtils.millis();
+        long now = TimeUtils.millis();
+        if (now - lastShotTime >= shootingCoolDownMs) {
+            lastShotTime = now;
             return true;
         }
         return false;
@@ -62,7 +86,11 @@ public class ShipObject extends GameObject {
 
     @Override
     public void hit() {
+        if (isInvulnerable()) {
+            return;
+        }
         livesLeft -= 1;
+        invulnerableUntil = TimeUtils.millis() + GameSettings.SHIP_INVULNERABILITY_MS;
     }
 
     public boolean isAlive() {

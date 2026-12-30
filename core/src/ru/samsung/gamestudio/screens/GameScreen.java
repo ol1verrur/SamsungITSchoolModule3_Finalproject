@@ -96,7 +96,6 @@ public class GameScreen extends ScreenAdapter {
                 GameResources.BUTTON_SHORT_BG_IMG_PATH,
                 "Home"
         );
-
     }
 
     @Override
@@ -114,7 +113,8 @@ public class GameScreen extends ScreenAdapter {
                 TrashObject trashObject = new TrashObject(
                         GameSettings.TRASH_WIDTH, GameSettings.TRASH_HEIGHT,
                         GameResources.TRASH_IMG_PATH,
-                        myGdxGame.world
+                        myGdxGame.world,
+                        gameSession.difficulty
                 );
                 trashArray.add(trashObject);
             }
@@ -149,34 +149,42 @@ public class GameScreen extends ScreenAdapter {
     }
 
     private void handleInput() {
-        if (Gdx.input.isTouched()) {
-            myGdxGame.touch = myGdxGame.camera.unproject(new Vector3(Gdx.input.getX(), Gdx.input.getY(), 0));
+        if (Gdx.input.justTouched()) {
+            Vector3 justTouch = myGdxGame.camera.unproject(new Vector3(Gdx.input.getX(), Gdx.input.getY(), 0));
 
             switch (gameSession.state) {
                 case PLAYING:
-                    if (pauseButton.isHit(myGdxGame.touch.x, myGdxGame.touch.y)) {
+                    if (pauseButton.isHit(justTouch.x, justTouch.y)) {
                         gameSession.pauseGame();
+                        return;
                     }
-                    shipObject.move(myGdxGame.touch);
                     break;
 
                 case PAUSED:
-                    if (continueButton.isHit(myGdxGame.touch.x, myGdxGame.touch.y)) {
+                    if (continueButton.isHit(justTouch.x, justTouch.y)) {
                         gameSession.resumeGame();
+                        return;
                     }
-                    if (homeButton.isHit(myGdxGame.touch.x, myGdxGame.touch.y)) {
+                    if (homeButton.isHit(justTouch.x, justTouch.y)) {
                         myGdxGame.setScreen(myGdxGame.menuScreen);
+                        return;
                     }
                     break;
 
                 case ENDED:
-
-                    if (homeButton2.isHit(myGdxGame.touch.x, myGdxGame.touch.y)) {
+                    if (homeButton2.isHit(justTouch.x, justTouch.y)) {
                         myGdxGame.setScreen(myGdxGame.menuScreen);
+                        return;
                     }
                     break;
             }
+        }
 
+        if (gameSession.state == GameState.PLAYING && Gdx.input.isTouched()) {
+            myGdxGame.touch = myGdxGame.camera.unproject(new Vector3(Gdx.input.getX(), Gdx.input.getY(), 0));
+            if (!pauseButton.isHit(myGdxGame.touch.x, myGdxGame.touch.y)) {
+                shipObject.move(myGdxGame.touch);
+            }
         }
     }
 
@@ -245,9 +253,16 @@ public class GameScreen extends ScreenAdapter {
             trashArray.remove(i--);
         }
 
+        for (int i = 0; i < bulletArray.size(); i++) {
+            myGdxGame.world.destroyBody(bulletArray.get(i).body);
+            bulletArray.remove(i--);
+        }
+
         if (shipObject != null) {
             myGdxGame.world.destroyBody(shipObject.body);
         }
+
+        Difficulty selectedDifficulty = MemoryManager.loadDifficulty();
 
         shipObject = new ShipObject(
                 GameSettings.SCREEN_WIDTH / 2, 150,
@@ -255,9 +270,9 @@ public class GameScreen extends ScreenAdapter {
                 GameResources.SHIP_IMG_PATH,
                 myGdxGame.world
         );
+        shipObject.configureForDifficulty(selectedDifficulty);
 
-        bulletArray.clear();
-        gameSession.startGame();
+        gameSession.startGame(selectedDifficulty);
     }
 
 }

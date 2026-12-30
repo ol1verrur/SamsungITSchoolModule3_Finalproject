@@ -24,6 +24,28 @@ public class GameSettings {
     public static final short SHIP_BIT = 4;
     public static final short BULLET_BIT = 8;
 
+    // Difficulty presets
+
+    public static final int EASY_TRASH_LIVES = 1;
+    public static final int HARD_TRASH_LIVES = 3;
+
+    public static final float EASY_TRASH_VELOCITY = 16f;
+    public static final float HARD_TRASH_VELOCITY = 25f;
+
+    public static final long EASY_TRASH_COOL_DOWN = 2400L;
+    public static final long HARD_TRASH_COOL_DOWN = 1650L;
+
+    public static final int EASY_SHOOTING_COOL_DOWN = 950;
+    public static final int HARD_SHOOTING_COOL_DOWN = 420;
+
+    public static final float EASY_SPAWN_DECAY = 0.0006f;
+    public static final float HARD_SPAWN_DECAY = 0.0014f;
+
+    public static final int EASY_TRASH_SCORE = 100;
+    public static final int HARD_TRASH_SCORE = 250;
+
+    public static final long SHIP_INVULNERABILITY_MS = 1000L;
+
     // Object sizes
 
     public static final int SHIP_WIDTH = 150;
@@ -32,7 +54,5 @@ public class GameSettings {
     public static final int TRASH_HEIGHT = 100;
     public static final int BULLET_WIDTH = 15;
     public static final int BULLET_HEIGHT = 45;
-
-
 
 }

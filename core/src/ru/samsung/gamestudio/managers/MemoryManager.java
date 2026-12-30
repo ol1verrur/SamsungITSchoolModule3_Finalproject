@@ -3,6 +3,7 @@ package ru.samsung.gamestudio.managers;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Preferences;
 import com.badlogic.gdx.utils.Json;
+import ru.samsung.gamestudio.Difficulty;
 
 import java.util.ArrayList;
 
@@ -28,22 +29,35 @@ public class MemoryManager {
         return preferences.getBoolean("isMusicOn", true);
     }
 
-    public static void saveTableOfRecords(ArrayList<Integer> table) {
+    public static void saveDifficulty(Difficulty difficulty) {
+        preferences.putString("difficulty", difficulty.name());
+        preferences.flush();
+    }
 
+    public static Difficulty loadDifficulty() {
+        String raw = preferences.getString("difficulty", Difficulty.EASY.name());
+        try {
+            return Difficulty.valueOf(raw);
+        } catch (IllegalArgumentException e) {
+            return Difficulty.EASY;
+        }
+    }
+
+    public static void saveTableOfRecords(ArrayList<Integer> table) {
         Json json = new Json();
         String tableInString = json.toJson(table);
         preferences.putString("recordTable", tableInString);
         preferences.flush();
     }
 
+    @SuppressWarnings("unchecked")
     public static ArrayList<Integer> loadRecordsTable() {
         if (!preferences.contains("recordTable"))
             return null;
 
         String scores = preferences.getString("recordTable");
         Json json = new Json();
-        ArrayList<Integer> table = json.fromJson(ArrayList.class, scores);
-        return table;
+        return json.fromJson(ArrayList.class, scores);
     }
 
 }
